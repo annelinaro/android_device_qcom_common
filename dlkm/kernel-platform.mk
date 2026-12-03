@@ -62,7 +62,7 @@ endif
 
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(first_stage_modules)
 BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(gki_modules)
-BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(second_stage_modules)
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(recovery_modules)
 
 # DTBs
 BOARD_PREBUILT_DTBOIMAGE := $(KERNEL_PREBUILT_DIR)/dtbs/dtbo.img
