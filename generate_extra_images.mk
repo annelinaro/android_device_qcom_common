@@ -143,7 +143,7 @@ define build-dtboimage-target
     $(hide) printf '#!/bin/sh\nexec fdtoverlay -i "$$1" -o "$$3" "$$2"\n' > $(DTBO_MERGE_DIR)/bin/ufdt_apply_overlay
     $(hide) chmod +x $(DTBO_MERGE_DIR)/bin/ufdt_apply_overlay
     $(hide) cp $(DTBO_KERNEL_DTS)/*.dtb $(DTBO_KERNEL_DTS)/*.dtbo $(DTBO_MERGE_DIR)/base/
-    $(hide) for d in $(DTBO_KERNEL_DTS)/*/; do mkdir -p $(DTBO_MERGE_DIR)/techpack/$$(basename $$d) && cp $$d/*.dtbo $(DTBO_MERGE_DIR)/techpack/$$(basename $$d)/ 2>/dev/null || true; done
+    $(hide) for d in $(DTBO_KERNEL_DTS)/*/; do mkdir -p $(DTBO_MERGE_DIR)/techpack/$$(basename $$d) && find $$d -name '*.dtbo' -exec cp {} $(DTBO_MERGE_DIR)/techpack/$$(basename $$d)/ \;; done
     $(hide) PATH=$(DTBO_MERGE_DIR)/bin:$(HOST_OUT_EXECUTABLES):$${PATH} python3 $(MERGE_DTBS) --base $(DTBO_MERGE_DIR)/base --techpack $(DTBO_MERGE_DIR)/techpack --out $(DTBO_MERGE_DIR)/out
     $(hide) $(MKDTIMG) create $@ --page_size=$(BOARD_KERNEL_PAGESIZE) $$(find $(DTBO_MERGE_DIR)/out -name '*.dtbo' | sort)
     $(hide) chmod a+r $@
