@@ -127,6 +127,32 @@ ifeq ($(strip $(BOARD_KERNEL_SEPARATED_DTBO)),true)
 
 MKDTIMG := $(HOST_OUT_EXECUTABLES)/mkdtimg$(HOST_EXECUTABLE_SUFFIX)
 
+ifeq ($(strip $(BOARD_USES_QCOM_MERGE_DTBS_SCRIPT)),true)
+FDTGET := $(HOST_OUT_EXECUTABLES)/fdtget$(HOST_EXECUTABLE_SUFFIX)
+FDTPUT := $(HOST_OUT_EXECUTABLES)/fdtput$(HOST_EXECUTABLE_SUFFIX)
+FDTOVERLAY := $(HOST_OUT_EXECUTABLES)/fdtoverlay$(HOST_EXECUTABLE_SUFFIX)
+FDTOVERLAYMERGE := $(HOST_OUT_EXECUTABLES)/fdtoverlaymerge$(HOST_EXECUTABLE_SUFFIX)
+DTBO_MERGE_DIR := $(TARGET_OUT_INTERMEDIATES)/DTBO_MERGE
+DTBO_KERNEL_DTS := $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/arch/arm64/boot/dts/vendor/qcom
+MERGE_DTBS := device/motorola/sm8450-common/merge_dtbs.py
+
+define build-dtboimage-target
+    $(call pretty,"Target dtbo image: $(BOARD_PREBUILT_DTBOIMAGE)")
+    $(hide) rm -rf $(DTBO_MERGE_DIR)
+    $(hide) mkdir -p $(DTBO_MERGE_DIR)/base $(DTBO_MERGE_DIR)/techpack $(DTBO_MERGE_DIR)/out $(DTBO_MERGE_DIR)/bin
+    $(hide) printf '#!/bin/sh\nexec fdtoverlay -i "$$1" -o "$$3" "$$2"\n' > $(DTBO_MERGE_DIR)/bin/ufdt_apply_overlay
+    $(hide) chmod +x $(DTBO_MERGE_DIR)/bin/ufdt_apply_overlay
+    $(hide) cp $(DTBO_KERNEL_DTS)/*.dtb $(DTBO_KERNEL_DTS)/*.dtbo $(DTBO_MERGE_DIR)/base/
+    $(hide) for d in $(DTBO_KERNEL_DTS)/*/; do mkdir -p $(DTBO_MERGE_DIR)/techpack/$$(basename $$d) && cp $$d/*.dtbo $(DTBO_MERGE_DIR)/techpack/$$(basename $$d)/ 2>/dev/null || true; done
+    $(hide) PATH=$(DTBO_MERGE_DIR)/bin:$(HOST_OUT_EXECUTABLES):$${PATH} python3 $(MERGE_DTBS) --base $(DTBO_MERGE_DIR)/base --techpack $(DTBO_MERGE_DIR)/techpack --out $(DTBO_MERGE_DIR)/out
+    $(hide) $(MKDTIMG) create $@ --page_size=$(BOARD_KERNEL_PAGESIZE) $$(find $(DTBO_MERGE_DIR)/out -name '*.dtbo' | sort)
+    $(hide) chmod a+r $@
+endef
+
+$(BOARD_PREBUILT_DTBOIMAGE): $(MKDTIMG) $(FDTGET) $(FDTPUT) $(FDTOVERLAY) $(FDTOVERLAYMERGE) $(INSTALLED_KERNEL_TARGET) $(MERGE_DTBS)
+	$(build-dtboimage-target)
+else
+
 # Most specific paths must come first in possible_dtbo_dirs
 possible_dtbo_dirs = $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/arch/arm64/boot/dts $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/arch/arm/boot/dts
 $(shell mkdir -p $(possible_dtbo_dirs))
@@ -144,6 +170,7 @@ endef
 # BOARD_PREBUILT_DTBOIMAGE
 $(BOARD_PREBUILT_DTBOIMAGE): $(MKDTIMG) $(INSTALLED_KERNEL_TARGET)
 	$(build-dtboimage-target)
+endif
 
 endif
 endif
